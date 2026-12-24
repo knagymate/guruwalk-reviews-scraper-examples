@@ -2,20 +2,24 @@
 
 Download reviews of any walking tour on GuruWalk as JSON, CSV or Excel, with the group behind every review and five category scores per tour.
 
+GuruWalk is a booking platform for free walking tours, where local guides show travelers around their city.
+
 These examples use the [GuruWalk Reviews Scraper](https://apify.com/knagymate/guruwalk-reviews-scraper), a hosted Actor on Apify. You need a free Apify account and an API token; you don't have to host anything. The repository holds client examples only, the Actor itself runs on Apify.
 
 > **Disclosure:** I am the author and maintainer of this Actor. This project is independent and is not affiliated with or endorsed by GuruWalk.
 
 ## What you get
 
-- Star rating, date and review text, if the traveller wrote one
-- Who joined: `alone`, `couple`, `family` or `group`, with adults and children counted separately
-- Where the reviewer comes from and how many reviews they have written on GuruWalk
-- The guide's reply, if there is one
-- Tour summary: number of reviews, overall rating and scores for professionalism, entertainment, communication, quality and route
-- Cutoff date for scheduled runs, and several tours in one run
+- **Star rating, date and review text**, if the traveler wrote one (`rating`, `date`, `comments`)
+- **Who joined**: `alone`, `couple`, `family` or `group` (`bookingType`), with adults and children counted separately (`adultAttendees`, `childAttendees`)
+- **Where the reviewer comes from** (`authorPlace`, `authorCountry`) and how many reviews they have written on GuruWalk (`authorTotalReviews`)
+- **The guide's reply**, if there is one (`operatorComment`)
+- **Tour summary**: number of reviews and overall rating (`tourSummary`)
+- **Five category scores** per tour: professionalism, entertainment, communication, quality and route (`tourSummary.ratings`)
+- **Date cutoff** for scheduled runs (`cutoff_date`)
+- **Several tours in one run**, with a limit per tour (`urls`, `max_review_per_url`)
 
-All fields are described in [FIELDS.md](FIELDS.md). [sample/sample.csv](sample/sample.csv) has 56 real rows. Each row keeps only the tour, the star rating, the group and some scores of the tour: names, IDs, texts, dates and countries are left out.
+[FIELDS.md](FIELDS.md) describes every input and output field, with types, defaults and allowed values. [sample/sample.csv](sample/sample.csv) has 56 real rows. Each row keeps only the tour, the star rating, the group and some scores of the tour: names, IDs, texts, dates and countries are left out.
 
 ## Who it is for
 
@@ -106,40 +110,35 @@ python to_csv.py <dataset ID> results.csv
 python to_csv.py <dataset ID> results.xlsx
 ```
 
-## What it costs
-
-You pay per result plus a small start fee. ~1,000 reviews ≈ $5.00 on the Free plan.
-
-| Results | Free plan | Gold plan and above, about |
-|---|---|---|
-| 50 reviews | $0.25 | $0.10 |
-| 1,000 reviews | $5.00 | $2.00 |
-| 10,000 reviews | $50.00 | $20.00 |
-
-Prices as of December 2026; the [Store page](https://apify.com/knagymate/guruwalk-reviews-scraper) always shows the current ones. The examples stop at 50 reviews, and the quick start scripts also set a $0.50 limit per run.
-
 ## Use cases
 
-Paste one of these inputs into the Actor's JSON input in Apify Console, or use it as the input in the scripts above. The dates are examples, so set your own.
+Paste one of these inputs into the Actor's JSON input in Apify Console, or use it as the input in the scripts above. The dates are examples, so set your own. Every example stops at 50 reviews or fewer.
 
 | Use case | What it does | Input | Store |
 |---|---|---|---|
-| Read the latest reviews of a tour | 50 reviews of one Barcelona tour with rating, text and group size. GuruWalk listed the newest first in our tests. | [latest-reviews.json](examples/latest-reviews.json) | [Run it](https://apify.com/knagymate/guruwalk-reviews-scraper) |
+| Read the latest reviews of a tour | 50 reviews of one Barcelona tour with rating, text and group size, in GuruWalk's own order. | [latest-reviews.json](examples/latest-reviews.json) | [Run it](https://apify.com/knagymate/guruwalk-reviews-scraper) |
 | Monitor new reviews | Only reviews published on or after the cutoff date. Move the date forward on every scheduled run. | [monitor-new-reviews.json](examples/monitor-new-reviews.json) | [Run it](https://apify.com/knagymate/guruwalk-reviews-scraper) |
 | Compare the scores of tours in one city | Five tours in Rome in one run. The `summary` record of each tour holds its review count, overall rating and five category scores; 10 reviews per tour come with it. | [tour-scorecard.json](examples/tour-scorecard.json) | [Run it](https://apify.com/knagymate/guruwalk-reviews-scraper) |
 | Compare one theme in two cities | A ghost tour in Prague and one in Rome, 25 reviews each. Group the results by `tourUrl`. | [compare-ghost-tours.json](examples/compare-ghost-tours.json) | [Run it](https://apify.com/knagymate/guruwalk-reviews-scraper) |
 | See who joins a tour | Group 50 reviews of a central Rome tour by `bookingType`, `childAttendees` and `authorCountry` to see who the travellers are. | [who-joins.json](examples/who-joins.json) | [Run it](https://apify.com/knagymate/guruwalk-reviews-scraper) |
 | Check how a tour answers reviews | 50 reviews of a Buda Castle tour that replies to many of its reviews. Look for a low `rating` with an empty `operatorComment`. | [guide-replies.json](examples/guide-replies.json) | [Run it](https://apify.com/knagymate/guruwalk-reviews-scraper) |
 
+## Integrations
+
+- **Make, Zapier and n8n**: send new reviews to Google Sheets, Slack or your CRM, for example every `rating` below 4.
+- **Apify API**: start runs and read results from your own code, as in the scripts above.
+- **Webhooks**: start your own sentiment or topic analysis when a run finishes.
+- **AI agents**: read tour reviews in an assistant through the [Apify MCP server](https://mcp.apify.com).
+
 ## FAQ
 
-**Which links work?** Pages of a single tour, for example `https://www.guruwalk.com/walks/36530-welcome-to-prague-old-town-jewish-quarter-and-charles-bridge`. Use the English page: on other language versions the category scores and the review count can be empty. City pages, search results and guide profiles are not supported.
+**Which links work?** Pages of a single tour, for example `https://www.guruwalk.com/walks/36530-welcome-to-prague-old-town-jewish-quarter-and-charles-bridge`. The English, Spanish, German and Italian versions of a tour page all work and return the same reviews and scores. City pages, search results and guide profiles are not supported.
 
-**What is a summary record?** The first record of every tour, with `recordType` set to `summary`. It holds the scores of the tour and no review, so filter by `recordType` before you count or average. It counts as one result in the price.
+**What is a summary record?** The first record of every tour, with `recordType` set to `summary`. It holds the scores of the tour and no review, so filter by `recordType` before you count or average. It counts as one result.
 
 **What are the limits?** `max_review_per_url` is the number of reviews per tour; it is 100 by default. Several tours can go into one run.
 
-**Can I sort or filter the reviews?** Only by date, with `cutoff_date`. There is no input for sorting, rating or language, so filter the results after the run.
+**Can I sort or filter the reviews?** Only by date, with `cutoff_date`. There is no input for sorting, rating or language, so filter the results after the run. On tours with reviews in several languages, those marked as English come first. The run stops at the first review older than the cutoff date, so newer reviews in other languages can be missing.
 
 **Does every review have a text?** No. Many travellers leave only a rating, and then `comments` is empty. Texts come as written and are not translated: some are not in English, even where `language` says `en`.
 
@@ -154,6 +153,10 @@ Paste one of these inputs into the Actor's JSON input in Apify Console, or use i
 - [Civitatis Reviews Scraper](https://apify.com/knagymate/civitatis-reviews-scraper): tour and activity reviews with original and translated text.
 - [TourRadar Reviews Scraper](https://apify.com/knagymate/tourradar-reviews-scraper): tour reviews with travel dates, photos and operator responses.
 - [Headout Reviews Scraper](https://apify.com/knagymate/headout-reviews-scraper): reviews of tours, attractions and museum tickets.
+
+## Support
+
+Found a bug or need another field? Open an issue on the [Issues tab of the Actor](https://apify.com/knagymate/guruwalk-reviews-scraper/issues). The [Store page](https://apify.com/knagymate/guruwalk-reviews-scraper) also shows the current price.
 
 ## License
 
